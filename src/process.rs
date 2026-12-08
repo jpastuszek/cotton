@@ -17,10 +17,15 @@ pub struct StatusError {
 
 impl Display for StatusError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        #[cfg(target_family = "unix")]
         match (self.code, self.signal) {
             (Some(code), _) => write!(f, "Process exited with status code: {}; errors:\n{}", code, MaybeStr::from_bytes(&self.output)),
-            #[cfg(target_family = "unix")]
             (_, Some(signal)) => write!(f, "Process aborted on signal: {}; errors:\n{}", signal, MaybeStr::from_bytes(&self.output)),
+            _ => write!(f, "Process was aborted; errors:\n{}", MaybeStr::from_bytes(&self.output)),
+        }
+        #[cfg(target_family = "windows")]
+        match self.code {
+            Some(code) => write!(f, "Process exited with status code: {}; errors:\n{}", code, MaybeStr::from_bytes(&self.output)),
             _ => write!(f, "Process was aborted; errors:\n{}", MaybeStr::from_bytes(&self.output)),
         }
     }
